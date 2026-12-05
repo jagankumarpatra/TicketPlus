@@ -1,0 +1,92 @@
+import { z } from "zod";
+
+export const ErrorCode = {
+  CONFLICT: "CONFLICT",
+  UNAUTHORIZED: "UNAUTHORIZED",
+  FORBIDDEN: "FORBIDDEN",
+  NOT_FOUND: "NOT_FOUND",
+  VALIDATION_ERROR: "VALIDATION_ERROR",
+  LOCK_EXPIRED: "LOCK_EXPIRED",
+} as const;
+
+export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];
+export const inrSchema = z.number().int().nonnegative().safe();
+export const seatLabelSchema = z.string().regex(/^[A-Z]+[1-9]\d*$/);
+
+export type SplitSlot = {
+  index: number;
+  amountInr: number;
+  isLeaderSlot: boolean;
+};
+
+/** Splits whole INR exactly. Slot 0 is reserved for the leader and receives the remainder. */
+export function createSplitSlots(totalAmountInr: number, totalShares: number): SplitSlot[] {
+  if (!Number.isSafeInteger(totalAmountInr) || totalAmountInr < 0) throw new Error("totalAmountInr must be a non-negative integer");
+  if (!Number.isSafeInteger(totalShares) || totalShares < 1) throw new Error("totalShares must be a positive integer");
+  const base = Math.floor(totalAmountInr / totalShares);
+  const remainder = totalAmountInr % totalShares;
+  return Array.from({ length: totalShares }, (_, index) => ({
+    index,
+    amountInr: index === 0 ? base + remainder : base,
+    isLeaderSlot: index === 0,
+  }));
+}
+
+/** Converts zero-based row indexes to spreadsheet labels: A..Z, AA.. */
+export function rowLabel(index: number): string {
+  if (!Number.isInteger(index) || index < 0) throw new Error("row index must be a non-negative integer");
+  let value = index + 1;
+  let label = "";
+  while (value > 0) {
+    const remainder = (value - 1) % 26;
+    label = String.fromCharCode(65 + remainder) + label;
+    value = Math.floor((value - 1) / 26);
+  }
+  return label;
+}
+
+export const lockSeatsRequestSchema = z.object({
+  eventId: z.string().min(1),
+  seatIds: z.array(z.string().min(1)).min(1).max(20),
+});
+
+export const splitRoomSchema = z.object({
+  roomCode: z.string().regex(/^SPLIT-[A-Z0-9]{4,}$/),
+  totalAmountInr: inrSchema,
+  totalShares: z.number().int().positive(),
+  expiresAt: z.string().datetime(),
+});
+
+export const serverTimeResponseSchema = z.object({ serverNow: z.string().datetime() });
+
+export const objectIdSchema = z.string().regex(/^[a-fA-F0-9]{24}$/);
+export const dateTimeSchema = z.string().datetime();
+export const roleSchema = z.enum(["USER", "ORGANIZER"]);
+export const seatStatusSchema = z.enum(["AVAILABLE", "LOCKED", "BOOKED"]);
+export const splitStatusSchema = z.enum(["PENDING", "COMPLETED", "EXPIRED"]);
+export const paymentStatusSchema = z.enum(["CAPTURED", "REFUND_PENDING", "REFUNDED"]);
+export const errorResponseSchema = z.object({ code: z.nativeEnum(ErrorCode), message: z.string() });
+
+export const registerRequestSchema = z.object({
+  name: z.string().trim().min(1).max(100), email: z.string().email(),
+  password: z.string().min(8).max(128), role: roleSchema.default("USER"),
+});
+export const loginRequestSchema = z.object({ email: z.string().email(), password: z.string().min(1).max(128) });
+export const createEventRequestSchema = z.object({
+  title: z.string().trim().min(1).max(200), description: z.string().max(5000).default(""),
+  venue: z.string().trim().min(1).max(200), city: z.string().trim().min(1).max(100),
+  eventDate: dateTimeSchema, rowsCount: z.number().int().positive(), seatsPerRow: z.number().int().positive(),
+  basePriceInr: inrSchema,
+}).refine((event) => event.rowsCount * event.seatsPerRow <= 2000, { message: "Maximum 2000 seats" });
+export const createSplitRequestSchema = lockSeatsRequestSchema;
+export const splitSlotSchema = z.object({
+  index: z.number().int().nonnegative(), amountInr: inrSchema,
+  isLeaderSlot: z.boolean(), paidBy: objectIdSchema.nullable(),
+});
+export const socketEventSchemas = {
+  "seats:updated": z.object({ eventId: objectIdSchema, seatIds: z.array(objectIdSchema), serverNow: dateTimeSchema }),
+  "event:surge": z.object({ eventId: objectIdSchema, multiplier: z.number().positive(), serverNow: dateTimeSchema }),
+  "split:updated": z.object({ roomCode: z.string(), serverNow: dateTimeSchema }),
+  "split:completed": z.object({ roomCode: z.string(), serverNow: dateTimeSchema }),
+  "split:expired": z.object({ roomCode: z.string(), serverNow: dateTimeSchema }),
+} as const;
