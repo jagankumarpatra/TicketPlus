@@ -7,6 +7,7 @@ export const ErrorCode = {
   NOT_FOUND: "NOT_FOUND",
   VALIDATION_ERROR: "VALIDATION_ERROR",
   LOCK_EXPIRED: "LOCK_EXPIRED",
+  INTERNAL_ERROR: "INTERNAL_ERROR",
 } as const;
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];
@@ -155,6 +156,8 @@ export const eventSchema = z.object({
   status: z.enum(["UPCOMING", "LIVE", "COMPLETED"]),
 });
 export const eventListResponseSchema = z.object({ events: z.array(eventSchema), serverNow: dateTimeSchema });
+export const createEventResponseSchema = z.object({ event: eventSchema, serverNow: dateTimeSchema });
+export const createSplitResponseSchema = z.object({ roomCode: z.string().regex(/^SPLIT-[A-Z0-9]{4,}$/), expiresAt: dateTimeSchema, serverNow: dateTimeSchema });
 export const seatMapResponseSchema = z.object({
   eventId: objectIdSchema, seats: z.array(seatSchema).max(2000), multiplier: z.number().positive(), serverNow: dateTimeSchema,
 });
