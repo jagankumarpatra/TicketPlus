@@ -122,7 +122,7 @@ export const seatSchema = z.object({
   status: seatStatusSchema, lockedBy: objectIdSchema.nullable(), lockExpiresAt: dateTimeSchema.nullable(),
 });
 export const lockResponseSchema = z.object({
-  eventId: objectIdSchema, seats: z.array(seatSchema).min(1), expiresAt: dateTimeSchema, serverNow: dateTimeSchema,
+  holdId: objectIdSchema, eventId: objectIdSchema, seats: z.array(seatSchema).min(1), expiresAt: dateTimeSchema, serverNow: dateTimeSchema,
 });
 export const splitParticipantSchema = z.object({
   userId: objectIdSchema, userName: z.string(), slotIndexes: z.array(z.number().int().nonnegative()),
@@ -171,7 +171,7 @@ export const bookingListResponseSchema = z.object({
   })), serverNow: dateTimeSchema,
 });
 export const validatePaymentTargetRequestSchema = z.object({ userId: objectIdSchema, target: paymentTargetSchema });
-export const validatePaymentTargetResponseSchema = z.object({ amountInr: inrSchema, expiresAt: dateTimeSchema, serverNow: dateTimeSchema });
+export const validatePaymentTargetResponseSchema = z.object({ amountInr: inrSchema, expiresAt: dateTimeSchema, serverNow: dateTimeSchema, isGuest: z.boolean() });
 export const settlementResponseSchema = z.object({
   paymentId: z.string().min(1), status: paymentStatusSchema, duplicate: z.boolean(),
 });
