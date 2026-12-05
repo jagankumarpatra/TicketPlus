@@ -12,6 +12,7 @@ export const ErrorCode = {
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];
 export const inrSchema = z.number().int().nonnegative().safe();
 export const seatLabelSchema = z.string().regex(/^[A-Z]+[1-9]\d*$/);
+export const objectIdSchema = z.string().regex(/^[a-fA-F0-9]{24}$/);
 
 export type SplitSlot = {
   index: number;
@@ -46,8 +47,9 @@ export function rowLabel(index: number): string {
 }
 
 export const lockSeatsRequestSchema = z.object({
-  eventId: z.string().min(1),
-  seatIds: z.array(z.string().min(1)).min(1).max(20),
+  eventId: objectIdSchema,
+  seatIds: z.array(objectIdSchema).min(1).max(2000)
+    .refine((ids) => new Set(ids.map((id) => id.toLowerCase())).size === ids.length, "Duplicate seat IDs"),
 });
 
 export const splitRoomSchema = z.object({
@@ -59,7 +61,6 @@ export const splitRoomSchema = z.object({
 
 export const serverTimeResponseSchema = z.object({ serverNow: z.string().datetime() });
 
-export const objectIdSchema = z.string().regex(/^[a-fA-F0-9]{24}$/);
 export const dateTimeSchema = z.string().datetime();
 export const roleSchema = z.enum(["USER", "ORGANIZER"]);
 export const seatStatusSchema = z.enum(["AVAILABLE", "LOCKED", "BOOKED"]);
@@ -109,3 +110,38 @@ export const socketJoinSchemas = {
   "join:event": z.object({ eventId: objectIdSchema }),
   "join:split": z.object({ roomCode: z.string().regex(/^SPLIT-[A-Z0-9]{4,}$/) }),
 } as const;
+
+// HTTP payloads shared by the gateway, booking service, and serverless operations.
+export const authResponseSchema = z.object({
+  token: z.string().min(1), user: z.object({ id: objectIdSchema, name: z.string(), role: roleSchema, isGuest: z.boolean() }),
+});
+export const seatSchema = z.object({
+  id: objectIdSchema, eventId: objectIdSchema, row: z.string().regex(/^[A-Z]+$/),
+  number: z.number().int().positive(), basePriceInr: inrSchema, lockedPriceInr: inrSchema.nullable(),
+  status: seatStatusSchema, lockedBy: objectIdSchema.nullable(), lockExpiresAt: dateTimeSchema.nullable(),
+});
+export const lockResponseSchema = z.object({
+  eventId: objectIdSchema, seats: z.array(seatSchema).min(1), expiresAt: dateTimeSchema, serverNow: dateTimeSchema,
+});
+export const splitParticipantSchema = z.object({
+  userId: objectIdSchema, userName: z.string(), slotIndexes: z.array(z.number().int().nonnegative()),
+  amountPaidInr: inrSchema, status: z.enum(["PAID", "REFUND_PENDING", "REFUNDED"]),
+});
+export const splitRoomResponseSchema = z.object({
+  roomCode: z.string().regex(/^SPLIT-[A-Z0-9]{4,}$/), eventId: objectIdSchema, leaderId: objectIdSchema,
+  seatLabels: z.array(seatLabelSchema).min(1), totalAmountInr: inrSchema,
+  totalShares: z.number().int().min(1).max(2000), slots: z.array(splitSlotSchema),
+  participants: z.array(splitParticipantSchema), status: splitStatusSchema,
+  expiresAt: dateTimeSchema, serverNow: dateTimeSchema,
+});
+export const settlePaymentRequestSchema = z.object({
+  razorpayOrderId: z.string().min(1), razorpayPaymentId: z.string().min(1),
+  userId: objectIdSchema, amountInr: inrSchema, mode: paymentModeSchema, target: paymentTargetSchema,
+});
+export const checkInRequestSchema = z.object({ qrToken: z.string().min(1) });
+export const checkInResponseSchema = z.object({ bookingId: objectIdSchema, checkedInAt: dateTimeSchema });
+export const stressTestResponseSchema = z.object({
+  successes: z.number().int().nonnegative(), conflicts: z.number().int().nonnegative(), durationMs: z.number().nonnegative(),
+});
+export const conciergeRequestSchema = z.object({ message: z.string().trim().min(1).max(4000) });
+export const conciergeResponseSchema = z.object({ message: z.string(), toolsUsed: z.array(z.string()) });
