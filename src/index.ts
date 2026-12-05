@@ -22,7 +22,7 @@ export type SplitSlot = {
 /** Splits whole INR exactly. Slot 0 is reserved for the leader and receives the remainder. */
 export function createSplitSlots(totalAmountInr: number, totalShares: number): SplitSlot[] {
   if (!Number.isSafeInteger(totalAmountInr) || totalAmountInr < 0) throw new Error("totalAmountInr must be a non-negative integer");
-  if (!Number.isSafeInteger(totalShares) || totalShares < 1) throw new Error("totalShares must be a positive integer");
+  if (!Number.isSafeInteger(totalShares) || totalShares < 1 || totalShares > 2000) throw new Error("totalShares must be between 1 and 2000");
   const base = Math.floor(totalAmountInr / totalShares);
   const remainder = totalAmountInr % totalShares;
   return Array.from({ length: totalShares }, (_, index) => ({
@@ -34,7 +34,7 @@ export function createSplitSlots(totalAmountInr: number, totalShares: number): S
 
 /** Converts zero-based row indexes to spreadsheet labels: A..Z, AA.. */
 export function rowLabel(index: number): string {
-  if (!Number.isInteger(index) || index < 0) throw new Error("row index must be a non-negative integer");
+  if (!Number.isSafeInteger(index) || index < 0 || index >= Number.MAX_SAFE_INTEGER) throw new Error("row index must be a non-negative safe integer");
   let value = index + 1;
   let label = "";
   while (value > 0) {
@@ -89,4 +89,23 @@ export const socketEventSchemas = {
   "split:updated": z.object({ roomCode: z.string(), serverNow: dateTimeSchema }),
   "split:completed": z.object({ roomCode: z.string(), serverNow: dateTimeSchema }),
   "split:expired": z.object({ roomCode: z.string(), serverNow: dateTimeSchema }),
+} as const;
+
+export const paymentTargetSchema = z.discriminatedUnion("purpose", [
+  z.object({ purpose: z.literal("SOLO_BOOKING"), targetId: objectIdSchema }),
+  z.object({ purpose: z.literal("SPLIT_SHARE"), targetId: objectIdSchema,
+    slotIndexes: z.array(z.number().int().min(0).max(1999)).min(1).max(2000)
+      .refine((slots) => new Set(slots).size === slots.length, "Duplicate slot indexes") }),
+]);
+export const paymentVerifyRequestSchema = z.object({
+  razorpayOrderId: z.string().min(1), razorpayPaymentId: z.string().min(1), razorpaySignature: z.string().min(1),
+});
+export const paymentModeSchema = z.enum(["test", "live"]);
+export const paymentOrderResponseSchema = z.object({
+  orderId: z.string().min(1), amountInr: inrSchema, currency: z.literal("INR"),
+  mode: paymentModeSchema, keyId: z.string().min(1),
+});
+export const socketJoinSchemas = {
+  "join:event": z.object({ eventId: objectIdSchema }),
+  "join:split": z.object({ roomCode: z.string().regex(/^SPLIT-[A-Z0-9]{4,}$/) }),
 } as const;
