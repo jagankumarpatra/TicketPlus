@@ -184,3 +184,11 @@ export const searchAdjacentSeatsRequestSchema = z.object({
 });
 export const searchAdjacentSeatsResponseSchema = z.object({ seats: z.array(seatSchema), totalAmountInr: inrSchema });
 export const demandStatusResponseSchema = z.object({ eventId: objectIdSchema, multiplier: z.number().positive(), serverNow: dateTimeSchema });
+export const sweepResponseSchema = z.object({
+  releasedSeats: z.number().int().nonnegative(), expiredRooms: z.number().int().nonnegative(),
+  refundsPending: z.number().int().nonnegative(), serverNow: dateTimeSchema,
+});
+export const pendingRefundsResponseSchema = z.object({ refunds: z.array(pendingRefundSchema) });
+export const aiCreateSplitHoldRequestSchema = z.object({ userId: objectIdSchema, eventId: objectIdSchema, seatIds: lockSeatsRequestSchema.shape.seatIds });
+export const aiSearchRequestSchema = searchAdjacentSeatsRequestSchema;
+export const internalPaymentResultSchema = settlementResponseSchema;
