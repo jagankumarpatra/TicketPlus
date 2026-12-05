@@ -145,3 +145,42 @@ export const stressTestResponseSchema = z.object({
 });
 export const conciergeRequestSchema = z.object({ message: z.string().trim().min(1).max(4000) });
 export const conciergeResponseSchema = z.object({ message: z.string(), toolsUsed: z.array(z.string()) });
+
+export const eventSchema = z.object({
+  id: objectIdSchema, organizerId: objectIdSchema, title: z.string(), description: z.string(),
+  venue: z.string(), city: z.string(), eventDate: dateTimeSchema,
+  rowsCount: z.number().int().positive(), seatsPerRow: z.number().int().positive(),
+  basePriceInr: inrSchema, currentMultiplier: z.number().positive(),
+  totalSeats: z.number().int().min(1).max(2000), availableSeats: z.number().int().nonnegative(),
+  status: z.enum(["UPCOMING", "LIVE", "COMPLETED"]),
+});
+export const eventListResponseSchema = z.object({ events: z.array(eventSchema), serverNow: dateTimeSchema });
+export const seatMapResponseSchema = z.object({
+  eventId: objectIdSchema, seats: z.array(seatSchema).max(2000), multiplier: z.number().positive(), serverNow: dateTimeSchema,
+});
+export const bookingSchema = z.object({
+  id: objectIdSchema, eventId: objectIdSchema, seatLabels: z.array(seatLabelSchema).min(1),
+  totalAmountInr: inrSchema, qrToken: z.string().min(1), checkedIn: z.boolean(), createdAt: dateTimeSchema,
+});
+export const bookingListResponseSchema = z.object({
+  bookings: z.array(bookingSchema), refunds: z.array(z.object({
+    paymentId: z.string().min(1), amountInr: inrSchema, status: z.enum(["REFUND_PENDING", "REFUNDED"]),
+  })), serverNow: dateTimeSchema,
+});
+export const validatePaymentTargetRequestSchema = z.object({ userId: objectIdSchema, target: paymentTargetSchema });
+export const validatePaymentTargetResponseSchema = z.object({ amountInr: inrSchema, expiresAt: dateTimeSchema, serverNow: dateTimeSchema });
+export const settlementResponseSchema = z.object({
+  paymentId: z.string().min(1), status: paymentStatusSchema, duplicate: z.boolean(),
+});
+export const pendingRefundSchema = z.object({
+  paymentId: z.string().min(1), amountInr: inrSchema, mode: paymentModeSchema, refundAttempts: z.number().int().nonnegative(),
+});
+export const refundResultRequestSchema = z.discriminatedUnion("success", [
+  z.object({ success: z.literal(true), refundId: z.string().min(1) }),
+  z.object({ success: z.literal(false), error: z.string().min(1) }),
+]);
+export const searchAdjacentSeatsRequestSchema = z.object({
+  eventId: objectIdSchema, count: z.number().int().min(1).max(2000), maxTotalInr: inrSchema,
+});
+export const searchAdjacentSeatsResponseSchema = z.object({ seats: z.array(seatSchema), totalAmountInr: inrSchema });
+export const demandStatusResponseSchema = z.object({ eventId: objectIdSchema, multiplier: z.number().positive(), serverNow: dateTimeSchema });
