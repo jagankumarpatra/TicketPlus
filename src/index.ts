@@ -129,7 +129,7 @@ export const splitParticipantSchema = z.object({
   amountPaidInr: inrSchema, status: z.enum(["PAID", "REFUND_PENDING", "REFUNDED"]),
 });
 export const splitRoomResponseSchema = z.object({
-  roomCode: z.string().regex(/^SPLIT-[A-Z0-9]{4,}$/), eventId: objectIdSchema, leaderId: objectIdSchema,
+  id: objectIdSchema, roomCode: z.string().regex(/^SPLIT-[A-Z0-9]{4,}$/), eventId: objectIdSchema, leaderId: objectIdSchema,
   seatLabels: z.array(seatLabelSchema).min(1), totalAmountInr: inrSchema,
   totalShares: z.number().int().min(1).max(2000), slots: z.array(splitSlotSchema),
   participants: z.array(splitParticipantSchema), status: splitStatusSchema,
