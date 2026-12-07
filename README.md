@@ -8,7 +8,13 @@ TicketPlus is a multi-service event-ticketing project exploring a difficult real
 
 [Read the master specification (PDF)](docs/TicketPlus_Project1_Master_Specification_v4.pdf) · [Deployment guide](https://github.com/jagankumarpatra/ticketplus-web/blob/main/docs/deployment.md)
 
-> **Project status:** Implemented features and automated checks are a foundation, not a claim that every deployed journey is complete. Payment/refund end-to-end verification, cancellation, reliable QR camera check-in and the deployed AI experience need further work. See [Reality check](#reality-check).
+> **Project status:** Implemented features and automated checks are a foundation, not a claim that every deployed journey is complete. Payment/refund provider verification, real-device QR camera check-in and the deployed AI experience need further work. See [Reality check](#reality-check).
+
+## Product preview
+
+![TicketPlus public site walkthrough](docs/demo/ticketplus.gif)
+
+*Public site overview recorded before the latest journey updates; this is not a payment or refund demonstration.*
 
 ## The experience in four moves
 
@@ -98,7 +104,7 @@ Split payments add a room and individual contributions. Expired rooms are swept 
 | --- | --- |
 | Booking & split pay | Automated race, expiry and refund-handling checks exist; full deployed flows still need verification. |
 | Payments | Test order creation has been exercised; a complete test payment and real provider refund have not been verified. |
-| Ticket cancellation | A complete customer cancellation and refund journey is not yet available in the deployed application. |
+| Ticket cancellation | Cancellation and refund queuing are implemented and tested locally, including individual split participants; real provider refund processing remains unverified. |
 | QR check-in | Check-in components exist; end-to-end camera use needs repair and real-device verification. |
 | AI & support | The deployed concierge has returned an unavailable message; application-wide assistance and support delivery need work. |
 | Experience & roles | Customer/organizer differentiation, navigation and the broader product experience need improvement. |
