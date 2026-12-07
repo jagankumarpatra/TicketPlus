@@ -1,5 +1,7 @@
 # TicketPlus
 
+**[Open the live TicketPlus app ↗](https://ticketplus-serverless-ops-fh7d.vercel.app/)**
+
 ### Find the event. Choose the seat. Bring your people.
 
 TicketPlus is a multi-service event-ticketing project exploring a difficult real-world problem: **how do you keep a seat, a group payment and a live audience in sync?** This repository houses the shared contracts and the architecture map for the wider system.
